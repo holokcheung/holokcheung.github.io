@@ -7,13 +7,16 @@
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Inter+Tight:wght@700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <meta name="color-scheme" content="only light">
   <style>
+    @font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(/fonts/inter.woff2) format('woff2'); }
+    @font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 600 700; font-display: swap; src: url(/fonts/inter-tight.woff2) format('woff2'); }
+    @font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400 500; font-display: swap; src: url(/fonts/jetbrains-mono.woff2) format('woff2'); }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { color-scheme: only light; }
     body {
       min-height: 100vh;
+      min-height: 100dvh;
       display: grid;
       place-items: center;
       padding: 24px;
@@ -29,16 +32,20 @@
     p { font-size: 18px; color: #505258; margin-top: 12px; }
     .btn { display: inline-block; margin-top: 32px; background: #1868DB; color: #fff; font-weight: 600; text-decoration: none; padding: 15px 24px; border-radius: 999px; }
     .btn:hover { background: #1558BC; }
+    .more { font-size: 15px; margin-top: 22px; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; }
+    .more a { color: #1868DB; font-weight: 600; text-decoration: none; display: inline-block; padding: 10px 4px; }
+    .more a:hover { text-decoration: underline; text-underline-offset: 4px; }
     :focus-visible { outline: 2px solid #1868DB; outline-offset: 3px; }
   </style>
 </head>
 <body>
   <main>
-    <a class="mark" href="/" aria-label="Ho Lok Cheung, home">HL</a>
+    <a class="mark" href="/" aria-label="HL, Ho Lok Cheung, home">HL</a>
     <div class="code" aria-hidden="true">404</div>
     <h1>This page doesn't exist.</h1>
     <p>The link may be old, or the address has a typo.</p>
     <a class="btn" href="/">Back to holokcheung.com</a>
+    <p class="more"><a href="/touchspace/">TouchSpace case study</a><a href="/resume.pdf">Resume (PDF)</a></p>
   </main>
 <script data-goatcounter="https://holokcheung.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
