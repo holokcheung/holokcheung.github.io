@@ -873,6 +873,7 @@
     .stage .pins { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .stage.has-pins::before { display: none; }
     .rv { opacity: 0; transform: translateY(12px); }
+    .rv.rv-here { transform: none; }
     .rv.in {
       opacity: 1;
       transform: none;
@@ -1710,6 +1711,48 @@
   addEventListener('hashchange', () => openFromHash(false));
   openFromHash(true);
 
+  // A shared link straight to a section (holokcheung.com/#experience): on a slow first visit the fonts can arrive
+  // while the browser is gliding there and move the section, so the page stops a little off. Once it has come to
+  // rest, put it right. Project links are handled above; reload, Back and Forward keep the reader's own place.
+  (() => {
+    let id = location.hash.slice(1);
+    try { id = decodeURIComponent(id); } catch (e) {}
+    const sec = id && document.getElementById(id);
+    const nav = performance.getEntriesByType?.('navigation')[0];
+    // a link that also highlights a phrase (#how:~:text=...) belongs to the phrase, not the section
+    const fresh = nav ? nav.type === 'navigate' && !nav.name.includes(':~:') : performance.navigation?.type === 0;
+    if (!sec || !document.fonts || !fresh || tabs.includes(document.getElementById('t-' + id))) return;
+    let stop = false, fontsIn = false, y = scrollY, seen = y > 0, still = 0, since = 0, rested = 0, frames = 0, faces = -1, fontFrame = -9;
+    const quit = () => { stop = true; };
+    // the reader takes over (a click also covers a screen reader's "activate"), or the address moves on: stand down for good
+    ['wheel', 'touchstart', 'keydown', 'pointerdown', 'click', 'hashchange'].forEach(t => addEventListener(t, quit, { once: true, passive: true }));
+    sec.getBoundingClientRect(); // lay the page out, so its font files are on their way
+    document.fonts.ready.then(() => { fontsIn = true; });
+    requestAnimationFrame(function watch(now) {
+      if (stop || ++frames > 900) return;
+      requestAnimationFrame(watch);
+      let n = 0;
+      document.fonts.forEach(f => { if (f.status === 'loaded') n++; });
+      if (n !== faces) { faces = n; fontFrame = frames; } // a font file has just arrived
+      if (scrollY !== y) {
+        // After coming to rest the browser may still shift the page itself as a font arrives (always in that same frame).
+        // Any other movement is a scroll that sent no input event: hands off.
+        if (rested && frames - fontFrame > 1) return quit();
+        y = scrollY; seen = true; still = 0; since = now; return;
+      }
+      // at rest: the glide has run, and nothing has moved for three drawn frames and 120 ms (stepping in sooner would collide with it)
+      if (!seen || ++still < 3 || now - since < 120) return;
+      rested = rested || now;
+      if (now - rested > 1500) return quit(); // the fonts are late and the reader has settled in: leave the page alone
+      if (!fontsIn) return;
+      const want = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + (parseFloat(getComputedStyle(sec).scrollMarginTop) || 0);
+      const off = Math.abs(sec.getBoundingClientRect().top - want);
+      if (off >= 400) return; // that far off is somebody's own place; keep watching until the limit above
+      quit();
+      if (off >= 1) sec.scrollIntoView();
+    });
+  })();
+
   // Fade the right edge of the tab bar while more tabs are hidden off-screen
   const updateFade = () => tabsScroll.classList.toggle('more', tabsScroll.scrollLeft + tabsScroll.clientWidth < tabsScroll.scrollWidth - 4);
   tabsScroll.addEventListener('scroll', updateFade, { passive: true });
@@ -1891,7 +1934,7 @@
   // and they are taken off again afterwards so hover styles and layouts are untouched.
   if (!calm && 'IntersectionObserver' in window) {
     const blocks = [...document.querySelectorAll('section:not(.hero) .h2, section:not(.hero) .sub, .logos-label, .logo-row, .film-card, .stat, .plus, .footnote, .tabs-scroll, .panel:not([hidden]), .job, .edu-grid > *, .dark-inner > div:first-child, .video, .shot, .how-head, .feat, .cta-box')];
-    const done = el => { el.classList.remove('rv', 'in'); el.style.removeProperty('--rv-i'); };
+    const done = el => { el.classList.remove('rv', 'in', 'rv-here'); el.style.removeProperty('--rv-i'); };
     const nums = document.querySelectorAll('.num[data-count]');
     let live = false; // the observer has reported at least once
     const io = new IntersectionObserver(entries => {
@@ -1909,9 +1952,13 @@
       });
     // any part of a block inside the lower edge is enough, so a block taller than the screen still appears
     }, { threshold: 0, rootMargin: '0px 0px -8% 0px' });
+    // the block a link points at (holokcheung.com/#video) only fades in: its 12px start offset would put the landing 12px out
+    let linked = null;
+    try { linked = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
     blocks.forEach(el => {
       if (el.parentElement.closest('.rv')) return; // a block inside a block that already eases in
       el.classList.add('rv');
+      if (linked && document.fonts && el.contains(linked)) el.classList.add('rv-here');
       io.observe(el);
     });
     nums.forEach(n => n.classList.add('pre'));
